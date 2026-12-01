@@ -88,7 +88,7 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3Cpath d='M12.5 15h7M12.5 19h5' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        '<meta name="description" content="Turn a health document into an easy-to-read, aphasia-friendly handout with pictures, in English or Spanish.">\n'
+        '<meta name="description" content="Turn a health document into an easy-to-read, aphasia-friendly handout with pictures, in any language.">\n'
         f'<link rel="icon" href="{FAVICON}">\n')
 body = page(web=True).replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
 title_end = body.index("</style>") + len("</style>")        # title, fonts, libraries and styles go in <head>
