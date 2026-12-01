@@ -903,6 +903,7 @@ async function ask(task, data, { images, onText } = {}) {
 // The visitor's browser asks the Space directly (Gradio's API), so each visitor uses their own free
 // GPU time. "retry" asks for a slightly different wording when the first try had problems.
 const SPACE = "https://sabrinaaaa-aphasia-friendly-docs.hf.space";
+const SPACE_ID = "";      // e.g. "Sabrinaaaa/aphasia-friendly-docs", for the status check below
 const wait = (ms, signal) => new Promise((r, x) => { const t = setTimeout(r, ms); signal?.addEventListener("abort", () => { clearTimeout(t); x({ code: "cancelled" }); }, { once: true }); });
 // Wake the model as soon as someone opens the page, so it is usually ready by the time they upload.
 // (A Space that nobody used for a while goes to sleep and takes a minute or two to start again.)
@@ -910,7 +911,20 @@ let woke = false;
 function wakeModel() {
   if (!WEB || !SPACE || woke) return;
   woke = true;
-  fetch(`${SPACE}/gradio_api/info`, { cache: "no-store" }).catch(() => { woke = false; });
+  fetch(`${SPACE}/gradio_api/info`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw r; })
+    .catch(async () => { woke = false; if (await spaceIsDown()) setStatus(ERR.down, true); });
+}
+// Asks Hugging Face whether the Space has crashed (for example "not enough hardware capacity").
+// Only says "down" when Hugging Face says so; a sleeping or starting Space is not down.
+// A GitHub Action (.github/workflows/keep-space-up.yml) restarts a crashed Space by itself.
+async function spaceIsDown() {
+  if (!SPACE_ID) return false;
+  try {
+    const r = await fetch(`https://huggingface.co/api/spaces/${SPACE_ID}/runtime`, { cache: "no-store" });
+    if (!r.ok) return false;
+    return /ERROR|PAUSED|STOPPED|NO_APP_FILE/.test((await r.json())?.stage || "");
+  } catch { return false; }
 }
 async function spaceCall(api, data, { signal, onText, waking, tries: maxTries = 30 } = {}) {
   if (!SPACE) throw { code: "not_configured" };
@@ -922,6 +936,8 @@ async function spaceCall(api, data, { signal, onText, waking, tries: maxTries = 
     catch (e) { if (e?.name === "AbortError") throw { code: "cancelled" }; r = null; }
     if (r?.ok) { id = (await r.json()).event_id; if (id) break; }
     if (++tries > maxTries) throw { code: api === "convert" ? "offline" : "feedback_off" };
+    // Don't keep someone waiting for minutes if the Space has crashed: tell them right away.
+    if ((tries === 1 || tries % 3 === 0) && await spaceIsDown()) throw { code: "down" };
     waking?.();
     await wait(10000, signal);
   }
@@ -999,6 +1015,7 @@ const ERR = {
   bad_request: "That file couldn't be sent. Try a smaller file, or paste the text.",
   not_configured: "The site isn't set up yet (no API key). Tell the site owner.",
   busy: "The service is busy right now. Wait a minute and try again.",
+  down: "The handout maker is restarting after a problem on Hugging Face's side. Please try again in about 30 minutes.",
   quota: "Today's free model time for your connection is used up. Please try again later (it resets every 24 hours).",
   model_error: "The model couldn't finish this handout. Try again, or try a shorter document.",
   no_text: "No text was found in that file. Try another file, or paste the text.",
@@ -1027,7 +1044,7 @@ async function run(getText, sourceName) {
     let doc;
     try { doc = parseModelJson(await ask("convert", data, { onText: progress })); }
     catch (e) {                                            // one automatic second try if the answer wasn't a handout
-      if (!WEB || e?.code === "cancelled" || e?.code === "quota" || e?.code === "not_configured") throw e;
+      if (!WEB || ["cancelled", "quota", "not_configured", "down", "offline"].includes(e?.code)) throw e;
       setStatus("Trying once more…");
       doc = parseModelJson(await ask("fix", data, { onText: progress }));
     }

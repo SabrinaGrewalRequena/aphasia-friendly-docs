@@ -76,8 +76,26 @@ def convert(text, source="Uploaded document", lang="", retry=False):
         yield "\x00ERR:" + ("quota" if "quota" in str(e).lower() else "model_error")
 
 
-@spaces.GPU(duration=75)   # website visitors are guests on Hugging Face, who get a shorter GPU limit
+# ── How much GPU time to ask for ──
+# Hugging Face only starts a handout if the visitor has at least this much free GPU time left today
+# (guests get about 2 minutes a day), so asking for a fixed 75 seconds let most guests make only 1 handout.
+# Now short documents ask for less. In the 150 training pairs a handout is about 2.3 x as long as the
+# original + 500 characters (at most ~850 more), and the model writes about 3.2 characters per token.
+# TOKENS_PER_SEC is a safe guess at the writing speed; the log line "handout done" shows the real speed,
+# so it can be raised later (Space → Settings → Variables) to let guests make even more handouts.
+TOKENS_PER_SEC = float(os.environ.get("TOKENS_PER_SEC", "30"))
+MIN_SECONDS, MAX_SECONDS = 25, 110
+
+
+def gpu_seconds(text, source="", lang="", retry=False):
+    expected_tokens = (2.3 * len(text) + 1400) / 3.2              # a generous guess at the handout's length
+    seconds = 10 + 1.25 * expected_tokens / TOKENS_PER_SEC         # start-up time + 25% safety margin
+    return int(min(MAX_SECONDS, max(MIN_SECONDS, seconds)))
+
+
+@spaces.GPU(duration=gpu_seconds)
 def generate(text, source, lang, retry):
+    started = time.monotonic()
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user_message(text, (source or "Uploaded document")[:120], lang)}]
     prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False) + START
@@ -97,6 +115,10 @@ def generate(text, source, lang, retry):
             last = time.monotonic()
             yield out
     job.join()
+    secs = time.monotonic() - started
+    tokens = len(tokenizer(out, add_special_tokens=False).input_ids)
+    print(f"handout done: {len(text)} chars in, {tokens} tokens out, {secs:.0f}s used of "
+          f"{gpu_seconds(text)}s asked, {tokens / max(secs, 1):.0f} tokens/sec")
     yield out
 
 

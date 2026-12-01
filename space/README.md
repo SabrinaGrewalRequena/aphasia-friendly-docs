@@ -30,6 +30,12 @@ The website [aphasia-friendly-docs.vercel.app](https://aphasia-friendly-docs.ver
 
 Review saving stays off until `FEEDBACK_REPO`, `REVIEWER_CODE` and `HF_TOKEN` are all set.
 
+**Automatic upkeep** (GitHub Actions; both need the GitHub repository secret `HF_TOKEN`, a Hugging Face token with write access):
+- `deploy-space.yml` copies `space/` to this Space whenever it changes on `main`.
+- `keep-space-up.yml` checks this Space every 30 minutes and restarts it if it crashed (for example "Scheduling failure: not enough hardware capacity"), with a factory rebuild if a restart isn't enough.
+
+**GPU time per handout** is worked out from the document's length (`gpu_seconds` in `app.py`) instead of a fixed 75 seconds, so guests can make more handouts a day. The log line `handout done` shows the real writing speed; if it is well above 30 tokens/sec, set the variable `TOKENS_PER_SEC` to a bit below it.
+
 The project's code is on [GitHub](https://github.com/SabrinaGrewalRequena/aphasia-friendly-docs).
 
 Do not paste real patient information.

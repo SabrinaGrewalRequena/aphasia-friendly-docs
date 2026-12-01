@@ -1,0 +1,32 @@
+# When anything in space/ changes on main, copy it to the Hugging Face Space (which then restarts with it).
+# So you never have to upload app.py to Hugging Face by hand.
+# Needs the repository secret HF_TOKEN (GitHub → Settings → Secrets and variables → Actions).
+name: Update the model Space
+
+on:
+  push:
+    branches: [main]
+    paths: ["space/**"]
+  workflow_dispatch: {}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install huggingface_hub
+      - name: Upload space/ to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
+              repo_id="Sabrinaaaa/aphasia-friendly-docs", repo_type="space", folder_path="space",
+              ignore_patterns=["feedback/*", "__pycache__/*"],
+              commit_message=f"Update from GitHub {os.environ['GITHUB_SHA'][:7]}")
+          EOF
