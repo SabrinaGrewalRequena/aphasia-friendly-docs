@@ -368,7 +368,7 @@ __DECO_DEFS__
       <h2 class="eyebrow" style="margin-bottom:14px">How to use it</h2>
       <ol class="steps">
         <li class="card step"><div class="icon" data-icon="file-text"></div><h3>Upload</h3><p>Choose a PDF, a Word file, or a photo of a health letter.</p></li>
-        <li class="card step"><div class="icon" data-icon="message-language"></div><h3>Any language</h3><p>The handout comes out in the same language as your document. You can also choose English or Spanish.</p></li>
+        <li class="card step"><div class="icon" data-icon="message-language"></div><h3>Any language</h3><p>The handout comes out in the same language as your document.</p></li>
         <li class="card step"><div class="icon" data-icon="square-check"></div><h3>Check and print</h3><p>Read the handout, fix any words, then download and print it.</p></li>
       </ol>
     </div>
@@ -412,11 +412,7 @@ __DECO_DEFS__
     <div class="controls">
       <label class="filebtn primary" for="file">Choose a file</label>
       <input id="file" type="file" accept=".pdf,.docx,.txt,.md,image/png,image/jpeg,image/webp,application/pdf,text/plain">
-      <select id="lang" aria-label="Handout language">
-        <option value="">Same language as the document</option>
-        <option value="en">English</option>
-        <option value="es">Español</option>
-      </select>
+      <input id="lang" type="hidden" value="">   <!-- empty = the handout keeps the document's language -->
       <button id="stop" type="button" hidden>Stop</button>
     </div>
     <button id="pastebtn" class="linkbtn" type="button">or paste text</button>
