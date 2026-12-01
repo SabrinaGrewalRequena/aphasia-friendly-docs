@@ -54,11 +54,14 @@ photo = "data:image/jpeg;base64," + __import__("base64").b64encode((HERE / "sabr
 # https://your-name-aphasia-friendly-docs.hf.space
 SPACE_FILE = HERE / "space_url.txt"
 space_url = SPACE_FILE.read_text(encoding="utf-8").strip().rstrip("/") if SPACE_FILE.exists() else ""
+# Its name on Hugging Face (owner/name), so the website can tell visitors when the Space has crashed.
+ID_FILE = HERE / "space_id.txt"
+space_id = ID_FILE.read_text(encoding="utf-8").strip() if ID_FILE.exists() else ""
 
 
 def page(web):
     return (template.replace("__WEB__", "true" if web else "false")
-                    .replace("__SPACE__", space_url)
+                    .replace("__SPACE__", space_url).replace("__SPACE_ID__", space_id if web else "")
                     .replace("__CHECKS__", checks)
                     .replace("__PROMPTS__", prompts)
                     # The website's model has its rules built in; only the Claude page needs them.
