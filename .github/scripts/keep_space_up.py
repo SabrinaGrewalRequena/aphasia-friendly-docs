@@ -70,6 +70,7 @@ elif rt.stage in DOWN:
 else:
     sys.exit(0)
 
-print("Final state:", now)
+rt = runtime()
+print(f"Final state: {now} (now {rt.stage}), hardware {rt.hardware} (requested {rt.requested_hardware})")
 # Fails the run (GitHub then emails you) only if the Space is still down.
 sys.exit(1 if now in DOWN else 0)
