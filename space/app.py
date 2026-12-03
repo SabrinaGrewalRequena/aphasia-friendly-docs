@@ -73,7 +73,11 @@ def convert(text, source="Uploaded document", lang="", retry=False):
         yield from generate(text, source, lang if lang in LANG_NAMES else "", bool(retry))
     except Exception as e:                      # e.g. the visitor's free daily GPU time is used up
         print("convert failed:", repr(e))
-        yield "\x00ERR:" + ("quota" if "quota" in str(e).lower() else "model_error")
+        msg = str(e).lower()
+        code = ("quota" if "quota" in msg else
+                "busy" if "no gpu" in msg or "not available" in msg else   # ZeroGPU: all shared GPUs busy for a moment
+                "model_error")
+        yield "\x00ERR:" + code
 
 
 # ── How much GPU time to ask for ──

@@ -1,10 +1,16 @@
-# Every 30 minutes: if the Hugging Face Space has crashed, restart it.
+# Every 15 minutes: keeps the Hugging Face Space on ZeroGPU and restarts it if it crashed or was paused.
+# Also runs right away when this file or its script changes on main.
 # Needs the repository secret HF_TOKEN (GitHub → Settings → Secrets and variables → Actions).
+# Optional repository variable WANT_HARDWARE: the hardware to keep (default zero-a10g = ZeroGPU; set it to
+# "none" to let the script leave the hardware alone).
 name: Keep the model Space running
 
 on:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "7,22,37,52 * * * *"
+  push:
+    branches: [main]
+    paths: [".github/scripts/keep_space_up.py", ".github/workflows/keep-space-up.yml"]
   workflow_dispatch: {}          # also lets you run it by hand from the Actions tab
 
 concurrency:
@@ -24,3 +30,4 @@ jobs:
       - run: python .github/scripts/keep_space_up.py
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          WANT_HARDWARE: ${{ vars.WANT_HARDWARE }}
