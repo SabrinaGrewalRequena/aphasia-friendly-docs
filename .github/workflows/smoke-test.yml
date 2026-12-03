@@ -1,0 +1,25 @@
+name: Smoke test (temporary)
+on:
+  push:
+    branches: [smoke-test]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          S=https://sabrinaaaa-aphasia-friendly-docs.hf.space
+          for i in $(seq 1 20); do
+            R=$(curl -s -m 30 -X POST $S/gradio_api/call/convert -H 'content-type: application/json' \
+              -d '{"data":["Dear Ms. Rivera, your follow-up appointment with Dr. Patel is on Tuesday, January 12, 2027 at 10:30 AM at Riverside Clinic, 200 Oak Street, Room 4. Please bring your medication list. Call 555-0142 if you need to reschedule.","Appointment letter","",false]}')
+            echo "try $i: $R"
+            ID=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['event_id'])" 2>/dev/null) && break
+            sleep 15
+          done
+          START=$(date +%s)
+          curl -s -m 400 $S/gradio_api/call/convert/$ID > out.txt
+          echo "seconds: $(( $(date +%s) - START ))"
+          grep -c '^event: generating' out.txt || true
+          grep '^event:' out.txt | sort | uniq -c
+          echo "--- last data line (first 1500 chars):"
+          grep '^data:' out.txt | tail -1 | cut -c1-1500
